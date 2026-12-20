@@ -51,7 +51,43 @@ The image is only this service, not the complete Queueify stack. Running it
 requires a reachable MySQL database and appropriate runtime configuration;
 the full workflow also needs Kafka, S3 and the other services. Do not put
 credentials in the image or pass them as Docker build arguments. A shared
-Compose setup and deployment-specific configuration will be added separately.
+Compose setup for the full workflow and deployment-specific configuration will
+be added separately.
+
+### Learn with Campaign Service and MySQL in containers
+
+This isolated example starts only Campaign Service and a fresh MySQL database.
+It uses disposable example passwords and the application's development JWT
+default. Keep it on your own machine; it is not a secure deployment setup.
+It does not connect to the existing demo database, enable campaign processing,
+or configure email delivery.
+
+```bash
+docker compose -p queueify-learning -f compose.learning.yaml up --build -d
+docker compose -p queueify-learning -f compose.learning.yaml ps
+curl http://127.0.0.1:18090/actuator/health
+```
+
+`-f` selects the learning configuration and `-p` gives its containers, network,
+and volume a separate project name. `up --build -d` builds the image if needed,
+starts the containers, and leaves them running in the background. The service
+can take a little time to start after MySQL becomes healthy; retry the health
+request if it is not ready yet. Port 18090 must be available on your computer.
+
+Compose creates a private network. The hostname `database` in the JDBC URL is
+the database service name on that network; inside a container, `localhost`
+means that container itself. MySQL has no published host port in this example.
+The named volume preserves its data when the containers are stopped or removed.
+
+To see application logs or stop the example without deleting its data:
+
+```bash
+docker compose -p queueify-learning -f compose.learning.yaml logs --tail=100 campaign
+docker compose -p queueify-learning -f compose.learning.yaml down
+```
+
+To permanently delete the learning database as well, add `--volumes` to the
+`down` command. Only do that when you no longer need its data.
 
 ### Start MySQL
 
