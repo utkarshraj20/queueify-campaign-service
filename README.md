@@ -33,6 +33,26 @@ Queueify Campaign Service is responsible for managing users, sender email accoun
 
 ## Running Locally
 
+### Build the application image
+
+From this repository, run:
+
+```bash
+docker build -t queueify-campaign-service:local .
+```
+
+The final `.` gives Docker the build context (the files available to the build).
+The `.dockerignore` allowlist limits that context to the Maven project file and
+application source; private environment files and local build output are not
+included. The image builds the application with Java 21 and runs it as a
+non-root user. Image builds skip tests; run `./mvnw -B verify` separately.
+
+The image is only this service, not the complete Queueify stack. Running it
+requires a reachable MySQL database and appropriate runtime configuration;
+the full workflow also needs Kafka, S3 and the other services. Do not put
+credentials in the image or pass them as Docker build arguments. A shared
+Compose setup and deployment-specific configuration will be added separately.
+
 ### Start MySQL
 
 ```bash
