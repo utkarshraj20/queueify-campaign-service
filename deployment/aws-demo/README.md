@@ -40,3 +40,17 @@ uvx iam-policy-autopilot@latest generate-policies \
 ```
 
 The baseline generated on 28 December 2026 included wildcard S3 resources and extra KMS, Object Lambda, ACL, and retention permissions. It is **too broad to attach** to this demo role. Before launch, derive and review a narrowly scoped policy for the intended bucket and demo prefix, account for the actual bucket encryption, and validate allowed and denied operations. Do not overwrite or delete existing objects for testing. Confirm IMDSv2 access from the container and understand that increasing the metadata response hop limit can expose the instance role to other containers on the host. Never upload or apply the broad generated baseline.
+
+## Building application images
+
+The proposed `m7i-flex.large` uses x86-64 (`linux/amd64`). Images built on an Apple Silicon Mac may otherwise be ARM images and fail on that instance. `build-images.sh` accepts the paths of four local Git repositories and a full, reviewed commit ID for each. It exports only committed files into temporary build contexts and builds images sequentially for `linux/amd64`; it does not publish images or modify the repositories. It prints each local image ID, which can be used as an immutable local Compose image reference after the images are transferred to the target host. Image IDs are not registry digests and must exist on that host.
+
+```sh
+deployment/aws-demo/build-images.sh \
+  /path/to/campaign-service CAMPAIGN_COMMIT \
+  /path/to/campaign-processor PROCESSOR_COMMIT \
+  /path/to/email-service EMAIL_COMMIT \
+  /path/to/integrated-frontend FRONTEND_COMMIT
+```
+
+Replace each placeholder with a full 40-character Git commit ID. Verify the selected revisions together, including the integrated frontend branch, before building. The script requires Docker Buildx and sufficient disk and memory; emulated builds on Apple Silicon can be slow. It has not yet been exercised with real builds, and building images does not test the full stack. A reviewed image-transfer method, target-host verification and startup test are still required. Avoid running the builds while available Docker memory is low or existing containers are sensitive to resource pressure.
