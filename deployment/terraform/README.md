@@ -7,12 +7,22 @@ application setup need review and testing first. Creating the instance and disk
 consumes AWS Free-plan credits and can exhaust the account's allowance.
 
 The configuration describes an encrypted 40 GiB gp3 root disk, an 8 GiB EC2
-instance, a security group with no inbound rules, and an EC2 role with AWS's
+instance, a security group with no inbound rules by default, and an EC2 role with AWS's
 Session Manager managed policy. SSM also requires a working agent and network
 path; its function must be verified. The root disk is intentionally retained
 when the instance is terminated, so it can continue consuming credits until
 explicitly deleted. It is not a backup. The instance's public IP can change
 after stopping and starting; Duck DNS would need updating.
+
+The optional `enable_public_ingress` setting remains `false` by default. When
+enabled with at least one `trusted_https_ipv4_cidrs` entry, it permits HTTPS
+(port 443) only from those individual IPv4 addresses (`/32`). It also permits
+HTTP (port 80) from any IPv4 address for Let's Encrypt HTTP-01 validation. The
+security group cannot limit HTTP by URL: the future gateway must answer only
+the certificate challenge or redirect to HTTPS on port 80, and must never serve
+application pages or API traffic over HTTP. Public ingress is not ready to be
+enabled until that gateway is implemented and verified. IPv6 is not opened by
+these rules. Interviewers' changing IP addresses need allowlist updates.
 
 The configuration deliberately does not choose AMIs or account-specific VPC
 and subnet IDs automatically. Review and supply them at plan time, and verify
