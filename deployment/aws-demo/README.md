@@ -15,3 +15,28 @@ The EC2 instance profile currently has no S3 policy. Also, the Terraform foundat
 Before deployment, review image provenance, the exact Compose configuration, startup and persistence, instance-role S3 access, HTTPS and IP restrictions, resource usage, DNS, credentials and recovery. The user must approve the final AWS plan and costs before provisioning. Live email requires a separate explicit instruction and a controlled recipient.
 
 Containers are configured to restart after a host reboot. Because the other containers join the gateway's network namespace, recreating the gateway can require recreating its dependent containers as well; verify a complete stack restart during testing. Do not remove named volumes when restarting.
+
+## Preflight checks
+
+Run this check using a private environment file before an initial test. It inspects the rendered configuration without starting containers or printing its values. It checks the expected services, published ports, shared network namespace, and disabled workflows; it does not prove the application is secure or functional. Run from the repository root:
+
+```sh
+set -o pipefail
+docker compose --env-file /private/path/to/demo.env -f deployment/aws-demo/compose.yaml config --format json | python3 deployment/aws-demo/check-compose.py
+```
+
+A successful result does not check AWS security-group rules, DNS, TLS issuance, image provenance, backups, IAM permissions, listener bindings, or available memory. Validate those separately before exposure. Compose can display private values on errors or when invoked without the pipe, so keep terminal output private.
+
+## S3 role analysis
+
+The campaign service uses the Java AWS SDK's default credential chain. The IAM Policy Autopilot analyzer supports Java SDK v2 and can generate a baseline without uploading a policy:
+
+```sh
+uvx iam-policy-autopilot@latest generate-policies \
+  "$PWD/src/main/java/com/queueify/campaignservice/storage/S3StorageService.java" \
+  "$PWD/src/main/java/com/queueify/campaignservice/config/S3Config.java" \
+  --region ap-southeast-2 --account 035409784239 \
+  --tf-dir "$PWD/deployment/terraform" --service-hints s3 --pretty
+```
+
+The baseline generated on 28 December 2026 included wildcard S3 resources and extra KMS, Object Lambda, ACL, and retention permissions. It is **too broad to attach** to this demo role. Before launch, derive and review a narrowly scoped policy for the intended bucket and demo prefix, account for the actual bucket encryption, and validate allowed and denied operations. Do not overwrite or delete existing objects for testing. Confirm IMDSv2 access from the container and understand that increasing the metadata response hop limit can expose the instance role to other containers on the host. Never upload or apply the broad generated baseline.
